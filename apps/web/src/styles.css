@@ -759,6 +759,13 @@ input:focus-visible {
   min-width: 240px;
 }
 
+.history-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -769,8 +776,20 @@ input:focus-visible {
 .history-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 560px;
+  min-width: 700px;
   font-size: 0.92rem;
+}
+
+.history-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .history-table th,
@@ -788,6 +807,11 @@ input:focus-visible {
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.08em;
+  line-height: 1.45;
+}
+
+.history-table th.participant-column,
+.history-table th.time-column {
   white-space: nowrap;
 }
 
@@ -799,15 +823,93 @@ input:focus-visible {
   background: rgba(99, 102, 241, 0.06);
 }
 
+.history-table tbody tr.is-latest td {
+  background: rgba(251, 191, 36, 0.045);
+}
+
+.history-table tbody tr.is-latest td:first-child {
+  box-shadow: inset 3px 0 0 rgba(251, 191, 36, 0.85);
+}
+
+.history-table tbody tr.is-latest:hover td {
+  background: rgba(251, 191, 36, 0.075);
+}
+
+.cell-value {
+  min-width: 0;
+}
+
 .participant-cell {
   font-weight: 800;
+}
+
+.participant-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.participant-name {
   white-space: nowrap;
+}
+
+.latest-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.time-cell {
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.time-cell time {
+  font-variant-numeric: tabular-nums;
 }
 
 .empty-cell {
   text-align: center !important;
   color: var(--muted);
-  padding: 26px 14px !important;
+  padding: 32px 14px !important;
+}
+
+.empty-history {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+}
+
+.empty-history strong {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+}
+
+.empty-history-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(129, 140, 248, 0.32);
+  color: #c7d2fe;
+  font-size: 1.1rem;
+  font-weight: 900;
 }
 
 /* --- Participant screen --- */
@@ -858,6 +960,107 @@ input:focus-visible {
     max-width: 420px;
     margin: 0 auto;
     width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .history-wrap {
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .history-table {
+    min-width: 0;
+  }
+
+  .history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .history-table,
+  .history-table tbody,
+  .history-table tr,
+  .history-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .history-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .history-table tbody tr {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(2, 6, 23, 0.35);
+  }
+
+  .history-table tbody tr.is-latest {
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.045);
+  }
+
+  .history-table tbody tr:hover td,
+  .history-table tbody tr.is-latest td,
+  .history-table tbody tr.is-latest:hover td {
+    background: transparent;
+  }
+
+  .history-table tbody tr.is-latest td:first-child {
+    box-shadow: none;
+  }
+
+  .history-table td {
+    display: grid;
+    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 5px 0;
+    border-bottom: none;
+  }
+
+  .history-table td::before {
+    content: attr(data-label);
+    color: #a5b4fc;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.6;
+  }
+
+  .history-table .empty-row {
+    padding: 0;
+    border: 1px solid var(--border);
+  }
+
+  .history-table .empty-row td {
+    display: block;
+    padding: 26px 14px !important;
+  }
+
+  .history-table .empty-row td::before {
+    content: none;
+  }
+
+  .participant-value {
+    display: flex;
+  }
+
+  .participant-name,
+  .time-cell {
+    white-space: normal;
   }
 }
 
