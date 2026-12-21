@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type {
   ActiveDraw,
@@ -67,6 +67,20 @@ const SPINNING_PHASE: Record<Slot, Phase> = {
   right: "SpinningRight",
 };
 
+function mergeHistory(...lists: HistoryEntry[][]): HistoryEntry[] {
+  const byId = new Map<string, HistoryEntry>();
+  for (const list of lists) {
+    for (const entry of list) {
+      byId.set(entry.id, entry);
+    }
+  }
+  return [...byId.values()].sort((a, b) => {
+    const timeA = Date.parse(a.completedAt);
+    const timeB = Date.parse(b.completedAt);
+    return (Number.isNaN(timeB) ? 0 : timeB) - (Number.isNaN(timeA) ? 0 : timeA);
+  });
+}
+
 export default function Play() {
   const { roomId } = useParams<{ roomId: string }>();
   const [searchParams] = useSearchParams();
@@ -82,6 +96,9 @@ export default function Play() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const spinningSlotRef = useRef<Slot | null>(null);
+  const syncVersionRef = useRef(0);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!roomId || !hostToken) {
@@ -93,12 +110,18 @@ export default function Play() {
     let cancelled = false;
 
     const load = async (initial: boolean) => {
+      const version = syncVersionRef.current;
+      const requestId = ++requestIdRef.current;
       try {
         const state = await api.fetchHostState(roomId, hostToken);
-        if (cancelled) return;
+        if (cancelled || version !== syncVersionRef.current) return;
         setRoom(state.room);
-        setCounts(state.counts);
-        setHistory(state.history);
+        // 回転アニメーション中は、サーバー側で確定済みの結果を履歴へ先出ししない。
+        // また、古いポーリングレスポンスで counts / history が巻き戻らないよう最新リクエストのみ反映する
+        if (!spinningSlotRef.current && requestId === requestIdRef.current) {
+          setCounts(state.counts);
+          setHistory((previous) => mergeHistory(previous, state.history));
+        }
         if (initial) {
           if (state.activeDraw) {
             setActiveDraw(state.activeDraw);
@@ -158,6 +181,8 @@ export default function Play() {
     if (phase !== READY_PHASE[slot]) return;
 
     const previousPhase = READY_PHASE[slot];
+    spinningSlotRef.current = slot;
+    syncVersionRef.current += 1;
     setSpinningSlot(slot);
     setPhase(SPINNING_PHASE[slot]);
     setError(null);
@@ -179,10 +204,7 @@ export default function Play() {
 
       if (response.completedDraw) {
         const completed = response.completedDraw;
-        setHistory((previous) => [
-          completed,
-          ...previous.filter((entry) => entry.id !== completed.id),
-        ]);
+        setHistory((previous) => mergeHistory(previous, [completed]));
         setPhase("RoundCompleted");
       } else {
         setPhase(slot === "left" ? "ReadyMiddle" : "ReadyRight");
@@ -192,6 +214,8 @@ export default function Play() {
       setError(getErrorMessage(settled.reason));
     }
 
+    spinningSlotRef.current = null;
+    syncVersionRef.current += 1;
     setSpinningSlot(null);
   };
 
@@ -325,8 +349,21 @@ export default function Play() {
                 <p className="eyebrow">抽選記録</p>
                 <h2>結果履歴</h2>
               </div>
+              <div className="history-meta">
+                <span className="count-badge">
+                  記録 <strong>{history.length}</strong> 件
+                </span>
+                {history.length > 0 && <span className="muted small-text">新しい順</span>}
+              </div>
             </div>
-            <HistoryTable history={history} />
+            <HistoryTable
+              history={history}
+              labels={{
+                left: room.labelLeft,
+                middle: room.labelMiddle,
+                right: room.labelRight,
+              }}
+            />
           </section>
         </div>
       </div>

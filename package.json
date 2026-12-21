@@ -6,7 +6,7 @@
   "packageManager": "pnpm@10.33.2",
   "scripts": {
     "build": "pnpm --filter @triplette/shared build && pnpm --filter @triplette/api build && pnpm --filter @triplette/web build",
-    "dev": "pnpm --filter @triplette/shared build && pnpm --parallel --filter @triplette/api --filter @triplette/web dev",
+    "dev": "pnpm --filter @triplette/shared build && node scripts/dev.mjs",
     "typecheck": "pnpm --filter @triplette/shared typecheck && pnpm --filter @triplette/api typecheck && pnpm --filter @triplette/web typecheck",
     "db:generate": "pnpm --filter @triplette/api db:generate",
     "start": "pnpm --filter @triplette/api start"
