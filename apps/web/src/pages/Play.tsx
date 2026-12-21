@@ -74,7 +74,11 @@ function mergeHistory(...lists: HistoryEntry[][]): HistoryEntry[] {
       byId.set(entry.id, entry);
     }
   }
-  return [...byId.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  return [...byId.values()].sort((a, b) => {
+    const timeA = Date.parse(a.completedAt);
+    const timeB = Date.parse(b.completedAt);
+    return (Number.isNaN(timeB) ? 0 : timeB) - (Number.isNaN(timeA) ? 0 : timeA);
+  });
 }
 
 export default function Play() {
@@ -94,6 +98,7 @@ export default function Play() {
   const [error, setError] = useState<string | null>(null);
   const spinningSlotRef = useRef<Slot | null>(null);
   const syncVersionRef = useRef(0);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!roomId || !hostToken) {
@@ -106,14 +111,16 @@ export default function Play() {
 
     const load = async (initial: boolean) => {
       const version = syncVersionRef.current;
+      const requestId = ++requestIdRef.current;
       try {
         const state = await api.fetchHostState(roomId, hostToken);
         if (cancelled || version !== syncVersionRef.current) return;
         setRoom(state.room);
-        // 回転アニメーション中は、サーバー側で確定済みの結果を履歴へ先出ししない
-        if (!spinningSlotRef.current) {
+        // 回転アニメーション中は、サーバー側で確定済みの結果を履歴へ先出ししない。
+        // また、古いポーリングレスポンスで counts / history が巻き戻らないよう最新リクエストのみ反映する
+        if (!spinningSlotRef.current && requestId === requestIdRef.current) {
           setCounts(state.counts);
-          setHistory((previous) => mergeHistory(state.history, previous));
+          setHistory((previous) => mergeHistory(previous, state.history));
         }
         if (initial) {
           if (state.activeDraw) {
@@ -197,7 +204,7 @@ export default function Play() {
 
       if (response.completedDraw) {
         const completed = response.completedDraw;
-        setHistory((previous) => mergeHistory([completed], previous));
+        setHistory((previous) => mergeHistory(previous, [completed]));
         setPhase("RoundCompleted");
       } else {
         setPhase(slot === "left" ? "ReadyMiddle" : "ReadyRight");

@@ -1,19 +1,28 @@
 import { spawn } from "node:child_process";
 
+const isWindows = process.platform === "win32";
 const pnpmCli = process.env.npm_execpath;
+
+function quoteShellArg(arg) {
+  if (!/[\s"]/u.test(arg)) return arg;
+  return `"${arg.replaceAll('"', '\\"')}"`;
+}
 
 function spawnPnpm(args) {
   if (pnpmCli) {
     return spawn(process.execPath, [pnpmCli, ...args], {
       stdio: "inherit",
       env: process.env,
+      detached: !isWindows,
     });
   }
 
-  return spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", args, {
+  const command = [isWindows ? "pnpm.cmd" : "pnpm", ...args].map(quoteShellArg).join(" ");
+  return spawn(command, {
     stdio: "inherit",
     env: process.env,
-    shell: process.platform === "win32",
+    shell: true,
+    detached: !isWindows,
   });
 }
 
@@ -23,14 +32,35 @@ let shuttingDown = false;
 
 function stopChild(child) {
   if (child.exitCode !== null || child.killed) return;
+  const fallback = () => {
+    try {
+      child.kill();
+    } catch {
+      // すでに終了している場合は無視する
+    }
+  };
 
-  if (process.platform === "win32" && child.pid) {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-      stdio: "ignore",
-    });
-  } else {
-    child.kill();
+  if (child.pid) {
+    if (isWindows) {
+      const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+      });
+      killer.on("error", fallback);
+      killer.on("exit", (code) => {
+        if (code !== 0) fallback();
+      });
+      return;
+    }
+
+    try {
+      process.kill(-child.pid, "SIGTERM");
+      return;
+    } catch {
+      // プロセスグループが存在しない場合は個別終了へフォールバック
+    }
   }
+
+  fallback();
 }
 
 function shutdown(code) {

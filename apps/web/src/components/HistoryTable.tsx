@@ -15,7 +15,7 @@ const completedAtFormatter = new Intl.DateTimeFormat("ja-JP", {
   day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
-  hour12: false,
+  hourCycle: "h23",
 });
 
 function formatCompletedAt(value: string): string {
@@ -28,8 +28,8 @@ export default function HistoryTable({ history, labels }: HistoryTableProps) {
   return (
     <div className="table-wrap history-wrap">
       <table className="history-table">
-        <caption>抽選結果の履歴（新しい順）</caption>
-        <thead>
+        <caption className="sr-only">抽選結果の履歴（新しい順）</caption>
+        <thead className="history-thead">
           <tr>
             <th scope="col" className="participant-column">
               参加者名
