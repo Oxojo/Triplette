@@ -1,8 +1,9 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { EditableSlot, HostStateResponse } from "@triplette/shared";
 import ShareUrl from "../components/ShareUrl";
 import { api, getErrorMessage } from "../lib/api";
+import { saveStoredRoom } from "../lib/roomStorage";
 import { usePolling } from "../lib/usePolling";
 
 export default function HostManage() {
@@ -14,6 +15,7 @@ export default function HostManage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const rememberedRoomRef = useRef<string | null>(null);
 
   const [leftText, setLeftText] = useState("");
   const [middleText, setMiddleText] = useState("");
@@ -30,6 +32,20 @@ export default function HostManage() {
       const next = await api.fetchHostState(roomId, hostToken);
       setState(next);
       setError(null);
+
+      const roomKey = `${roomId}:${hostToken}`;
+      if (rememberedRoomRef.current !== roomKey) {
+        rememberedRoomRef.current = roomKey;
+        saveStoredRoom({
+          roomId: next.room.id,
+          hostToken,
+          name: next.room.name,
+          labelLeft: next.room.labelLeft,
+          labelMiddle: next.room.labelMiddle,
+          labelRight: next.room.labelRight,
+          createdAt: next.room.createdAt,
+        });
+      }
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

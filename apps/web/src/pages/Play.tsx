@@ -10,6 +10,7 @@ import type {
 import HistoryTable from "../components/HistoryTable";
 import RouletteWheel, { SPIN_DURATION_MS } from "../components/RouletteWheel";
 import { api, getErrorMessage } from "../lib/api";
+import { saveStoredRoom } from "../lib/roomStorage";
 
 type Phase =
   | "WaitParticipant"
@@ -123,6 +124,15 @@ export default function Play() {
           setHistory((previous) => mergeHistory(previous, state.history));
         }
         if (initial) {
+          saveStoredRoom({
+            roomId: state.room.id,
+            hostToken,
+            name: state.room.name,
+            labelLeft: state.room.labelLeft,
+            labelMiddle: state.room.labelMiddle,
+            labelRight: state.room.labelRight,
+            createdAt: state.room.createdAt,
+          });
           if (state.activeDraw) {
             setActiveDraw(state.activeDraw);
             setParticipantInput(state.activeDraw.participantName);
