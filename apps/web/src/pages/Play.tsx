@@ -10,6 +10,7 @@ import type {
 import HistoryTable from "../components/HistoryTable";
 import RouletteWheel, { SPIN_DURATION_MS } from "../components/RouletteWheel";
 import { api, getErrorMessage } from "../lib/api";
+import { rememberHostRoom } from "../lib/roomStorage";
 
 type Phase =
   | "WaitParticipant"
@@ -99,6 +100,7 @@ export default function Play() {
   const spinningSlotRef = useRef<Slot | null>(null);
   const syncVersionRef = useRef(0);
   const requestIdRef = useRef(0);
+  const rememberedRoomRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!roomId || !hostToken) {
@@ -116,6 +118,13 @@ export default function Play() {
         const state = await api.fetchHostState(roomId, hostToken);
         if (cancelled || version !== syncVersionRef.current) return;
         setRoom(state.room);
+
+        const roomKey = `${roomId}:${hostToken}`;
+        if (rememberedRoomRef.current !== roomKey) {
+          rememberedRoomRef.current = roomKey;
+          rememberHostRoom(state.room, hostToken);
+        }
+
         // 回転アニメーション中は、サーバー側で確定済みの結果を履歴へ先出ししない。
         // また、古いポーリングレスポンスで counts / history が巻き戻らないよう最新リクエストのみ反映する
         if (!spinningSlotRef.current && requestId === requestIdRef.current) {
