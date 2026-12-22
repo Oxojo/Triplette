@@ -1,29 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import type { CreateRoomResponse } from "@triplette/shared";
 import ShareUrl from "../components/ShareUrl";
 import { api, getErrorMessage } from "../lib/api";
+import { formatDateTime } from "../lib/formatDate";
 import {
   listStoredRooms,
   removeStoredRoom,
+  ROOM_STORAGE_KEY,
   saveStoredRoom,
   type StoredRoom,
 } from "../lib/roomStorage";
-
-const createdAtFormatter = new Intl.DateTimeFormat("ja-JP", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-function formatCreatedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return createdAtFormatter.format(date);
-}
 
 export default function CreateRoom() {
   const [name, setName] = useState("");
@@ -34,6 +21,16 @@ export default function CreateRoom() {
   const [pastRooms, setPastRooms] = useState<StoredRoom[]>(() => listStoredRooms());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === ROOM_STORAGE_KEY) {
+        setPastRooms(listStoredRooms());
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -238,42 +235,49 @@ export default function CreateRoom() {
               </div>
             ) : (
               <ul className="past-room-list">
-                {pastRooms.map((room) => (
-                  <li key={room.roomId} className="past-room-item">
-                    <div className="past-room-main">
-                      <h3>{room.name || "名称未設定のルーム"}</h3>
-                      <div className="label-row">
-                        <span className="pill">左: {room.labelLeft}</span>
-                        <span className="pill">中央: {room.labelMiddle}</span>
-                        <span className="pill">右: {room.labelRight}</span>
+                {pastRooms.map((room) => {
+                  const roomLabel = room.name || "名称未設定のルーム";
+                  return (
+                    <li key={room.roomId} className="past-room-item">
+                      <div className="past-room-main">
+                        <h3>{roomLabel}</h3>
+                        <div className="label-row">
+                          <span className="pill">左: {room.labelLeft}</span>
+                          <span className="pill">中央: {room.labelMiddle}</span>
+                          <span className="pill">右: {room.labelRight}</span>
+                        </div>
+                        <p className="muted small-text past-room-meta">
+                          作成:{" "}
+                          <time dateTime={room.createdAt}>{formatDateTime(room.createdAt)}</time>
+                        </p>
                       </div>
-                      <p className="muted small-text past-room-meta">
-                        作成: {formatCreatedAt(room.createdAt)}
-                      </p>
-                    </div>
-                    <div className="button-row past-room-actions">
-                      <Link
-                        className="button primary small"
-                        to={`/host/${room.roomId}?key=${room.hostToken}`}
-                      >
-                        管理画面
-                      </Link>
-                      <Link
-                        className="button small"
-                        to={`/play/${room.roomId}?key=${room.hostToken}`}
-                      >
-                        本番画面
-                      </Link>
-                      <button
-                        type="button"
-                        className="button ghost small"
-                        onClick={() => handleRemoveRoom(room)}
-                      >
-                        削除
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                      <div className="button-row past-room-actions">
+                        <Link
+                          className="button primary small"
+                          aria-label={`${roomLabel}の管理画面を開く`}
+                          to={`/host/${room.roomId}?key=${room.hostToken}`}
+                        >
+                          管理画面
+                        </Link>
+                        <Link
+                          className="button small"
+                          aria-label={`${roomLabel}の本番画面を開く`}
+                          to={`/play/${room.roomId}?key=${room.hostToken}`}
+                        >
+                          本番画面
+                        </Link>
+                        <button
+                          type="button"
+                          className="button ghost small"
+                          aria-label={`${roomLabel}を一覧から削除`}
+                          onClick={() => handleRemoveRoom(room)}
+                        >
+                          削除
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

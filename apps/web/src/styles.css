@@ -482,6 +482,12 @@ input:focus-visible {
   margin-top: 0;
 }
 
+.past-room-main .pill {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .past-room-meta,
 .past-rooms-note {
   margin: 0;

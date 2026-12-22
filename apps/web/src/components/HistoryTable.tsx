@@ -1,4 +1,5 @@
 import type { HistoryEntry } from "@triplette/shared";
+import { formatDateTime } from "../lib/formatDate";
 
 interface HistoryTableProps {
   history: HistoryEntry[];
@@ -7,21 +8,6 @@ interface HistoryTableProps {
     middle: string;
     right: string;
   };
-}
-
-const completedAtFormatter = new Intl.DateTimeFormat("ja-JP", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-function formatCompletedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return completedAtFormatter.format(date);
 }
 
 export default function HistoryTable({ history, labels }: HistoryTableProps) {
@@ -83,7 +69,7 @@ export default function HistoryTable({ history, labels }: HistoryTableProps) {
                   </td>
                   <td className="time-cell" data-label="抽選日時">
                     <span className="cell-value">
-                      <time dateTime={entry.completedAt}>{formatCompletedAt(entry.completedAt)}</time>
+                      <time dateTime={entry.completedAt}>{formatDateTime(entry.completedAt)}</time>
                     </span>
                   </td>
                 </tr>
